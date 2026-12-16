@@ -1,0 +1,4 @@
+interface:
+  display_name: "中文经济学论文绘图"
+  short_description: "中文经济学论文非地图图件的选型、统计口径、出版绘图、导出与入稿检查"
+  default_prompt: "使用 $chinese-econ-figures 把分析结果绘成中文论文图件，并检查图题、图注和成稿可读性。"

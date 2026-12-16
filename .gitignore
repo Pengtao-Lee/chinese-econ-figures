@@ -1,0 +1,12 @@
+/build/
+/dist/
+/figures/
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+Rplots.pdf
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
