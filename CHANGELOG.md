@@ -1,8 +1,8 @@
 # 版本记录
 
-## 1.0.0 · 待发布
+## 1.0.0-beta.1 · 2026-12-16
 
-首个公开版本面向使用 Codex 或 R 绘制、审查中文经济学论文图件的研究者。项目原创内容统一采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。
+首个测试版面向使用 Codex 或 R 绘制、审查中文经济学论文图件的研究者。项目原创内容统一采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。
 
 ### 绘制与审稿
 
