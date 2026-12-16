@@ -46,7 +46,7 @@ paper_latin_family <- paper_default_font(
 message("绘图字体：中文 ", paper_cjk_family, "，西文 ", paper_latin_family)
 
 # 名称依次对应轴标题、刻度及类别、图例、数据标注和面板标识。
-paper_sizes <- function(target = c(axis = 10.5, tick = 9, legend = 9, label = 9, tag = 10.5),
+paper_sizes <- function(target = c(axis = 12, tick = 10.5, legend = 10.5, label = 10.5, tag = 12),
                         minimum = c(axis = 9, tick = 8, legend = 8, label = 8, tag = 9)) {
   roles <- c("axis", "tick", "legend", "label", "tag")
   valid <- function(x) is.numeric(x) && length(x) == length(roles) &&
@@ -64,12 +64,12 @@ paper_type_theme <- function(pt) {
         plot.tag = element_text(size = pt[["tag"]]))
 }
 
-paper_theme <- function(base_size = 9, cjk_family = paper_cjk_family,
+paper_theme <- function(base_size = paper_sizes()$target[["tick"]], cjk_family = paper_cjk_family,
                         latin_family = paper_latin_family, sizes = paper_sizes()) {
   if (!missing(cjk_family)) cjk_family <- paper_font(cjk_family, "中文")
   if (!missing(latin_family)) latin_family <- paper_font(latin_family, "A0")
   pt <- sizes$target
-  if (missing(sizes)) pt <- pt * base_size / 9
+  if (missing(sizes)) pt <- pt * (base_size / pt[["tick"]])
   theme_classic(base_size = base_size, base_family = latin_family) +
     paper_type_theme(pt) +
     theme(

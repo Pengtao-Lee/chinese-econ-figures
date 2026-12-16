@@ -81,10 +81,10 @@ Rscript --vanilla examples/render.R
 
 | 文字 | 默认 | 下限 |
 |---|---:|---:|
-| 轴标题、面板标识 | 10.5 pt | 9 pt |
-| 刻度、类别、图例、数据标注 | 9 pt | 8 pt |
+| 轴标题、面板标识 | 12 pt | 9 pt |
+| 刻度、类别、图例、数据标注 | 10.5 pt | 8 pt |
 
-原图宽 170 mm，刻度为 9 pt。直接缩至 85 mm 时刻度约为 4.5 pt。按 85 mm 重新绘制可以保留 9 pt 的刻度。见[按宽度重绘和复核成稿](skills/chinese-econ-figures/references/r-and-latex.md#字号与成稿复核)。
+原图宽 170 mm，刻度为 10.5 pt。直接缩至 85 mm 时刻度约为 5.25 pt。按 85 mm 重新绘制可以保留 10.5 pt 的刻度。见[按宽度重绘和复核成稿](skills/chinese-econ-figures/references/r-and-latex.md#字号与成稿复核)。
 
 | 要检查的内容 | 所需工具 |
 |---|---|

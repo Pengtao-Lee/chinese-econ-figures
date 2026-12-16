@@ -90,8 +90,8 @@ check_greyscale <- function(trend, final_mm) {
 
 check_sizes <- function(trend, event, plot, final_mm) {
   a <- check_paper_placement(trend, 170)
-  stopifnot(all(a$pt[a$role == "axis"] == 10.5),
-            all(a$pt[a$role %in% c("tick", "legend")] == 9),
+  stopifnot(all(a$pt[a$role == "axis"] == 12),
+            all(a$pt[a$role %in% c("tick", "legend")] == 10.5),
             setequal(a$role, c("tick", "axis", "legend")),
             setequal(a$format, c("png", "svg", "pdf")))
   expect_error(check_paper_placement(trend, 85), "入稿字号不足")
@@ -111,7 +111,7 @@ check_sizes <- function(trend, event, plot, final_mm) {
   stopifnot(setequal(b$role, names(paper_sizes()$target)),
             all(abs(b$pt - paper_sizes()$target[b$role]) < 0.01))
   narrow <- save_paper_figure(event, "type/narrow", final_mm, final_width_mm = 85)
-  stopifnot(attr(narrow, "width_mm") == 85, min(check_paper_placement(narrow, 85)$pt) == 9)
+  stopifnot(attr(narrow, "width_mm") == 85, min(check_paper_placement(narrow, 85)$pt) == 10.5)
   check_paper_png(narrow[["png"]], c(2008, 1221))
 
   journal <- paper_sizes(c(axis = 9, tick = 7.5, legend = 7.5, label = 8, tag = 9),
