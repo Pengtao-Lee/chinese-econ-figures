@@ -18,15 +18,17 @@ Sys.which(c("pdffonts", "pdfimages"))
 
 | 系统 | R 与工具 | 字体与复检 |
 |---|---|---|
-| Windows | 安装 R 后在 PowerShell 中运行 `Get-Command Rscript`。找不到时用安装目录中 Rscript.exe 的完整路径，路径含空格时用 `& "完整路径" --version`。 | 在系统字体设置中检查宋体和 Times New Roman。安装所需字体后重启 R，在 R 中核对实际族名。路径用 `file.path()` 或正斜杠。 |
+| Windows | 安装 R 后，从技能目录运行 `.\scripts\run-r.cmd --version`。 | 在系统字体设置中检查宋体和 Times New Roman。安装所需字体后重启 R，在 R 中核对实际族名。路径用 `file.path()` 或正斜杠。 |
 | macOS | 在终端用 `command -v Rscript` 确认所用的 R。若从图形界面运行 R，在该会话中另查 `Sys.which("pdffonts")`。 | 用“字体册”检查或启用字体。未指定字体时可试 Songti SC 或 Noto Serif CJK SC。重启 R 后核对字体族名和中文字形。 |
 | Linux | 用 `command -v Rscript` 核对 R。通过发行版包管理器补齐 R 设备、字体或 Poppler 工具。 | 在有 Fontconfig 的环境中运行 `fc-match SimSun` 和 `fc-match "Times New Roman"`。若输出其他字体，检查是否允许替换。可选 Noto Serif CJK SC 和 Liberation Serif。 |
+
+Windows 的 [run-r.cmd](../scripts/run-r.cmd) 依次检查 PATH、`R_HOME`、当前用户和系统注册表、常见安装目录。便携安装可将 `R_HOME` 设为包含 `bin\Rscript.exe` 的 R 目录。启动器只在子进程中清除值为 `C.UTF-8` 或 `C.UTF8` 的 `LANG`、`LC_ALL` 和 `LC_CTYPE`，避免 Windows R 读取中文脚本时报 `INCOMPLETE_STRING`。从其他目录运行时可在 PowerShell 中使用 `& "技能目录\scripts\run-r.cmd" --vanilla "绘图脚本.R"`。
 
 加载共享脚本前，用 `unique(systemfonts::system_fonts()$family)` 查找已安装的字体族名。脚本会核对实际匹配的族名，抽查“中文”和“A0”的字形，并报告所选字体。缺少默认字体时会警告并尝试备用字体。若没有可用字体，请安装所需字体或指定本机可用的字体族，再重新加载。
 
 若稿件指定字体，在 `source()` 前运行 `Sys.setenv(FIGURE_CJK_FONT_FAMILY = "SimSun", FIGURE_LATIN_FONT_FAMILY = "Times New Roman")`，也可只设置其中一项。环境变量或 `paper_theme()` 明确指定的字体不可用时会报错。恢复自动选择时，运行 `Sys.unsetenv(c("FIGURE_CJK_FONT_FAMILY", "FIGURE_LATIN_FONT_FAMILY"))` 并重新加载脚本。
 
-在目标系统上按[回归测试](validation.md)复检。本文提供三种系统的配置方法，目前仅在 Linux 完成实测。
+在目标系统上按[回归测试](validation.md)复检。本文提供三种系统的配置方法，目前已在 Linux 和 Windows 完成绘图测试。
 
 ## 样式与导出
 
@@ -90,7 +92,7 @@ check_paper_placement(narrow, width_mm = 85)
 ### 导出后和排版后
 
 - `source = device` 表示读取输出设备上排版后的文字对象。PNG 像素和转曲 SVG 无法直接还原字符字号。二次编辑、转图片或缩放后必须再检查实际放置尺寸和最终页面。
-- `source = pdf` 表示从 PDF 文件逐字提取并核对了实际字号。需安装 Ghostscript（`gs`、`gswin64c` 或 `gswin32c` 加入 PATH）和 R 包 `xml2`。用 `paper_pdf_tool()` 检查可用性，返回 `NULL` 表示缺少工具。单独导出 PDF 时若缺工具或无法匹配，脚本会警告，报告中保留设备检查结果。
+- `source = pdf` 表示从 PDF 文件逐字提取并核对了实际字号。需安装 Ghostscript 和 R 包 `xml2`。脚本依次在 PATH 中查找 `gs`、`gswin64c` 和 `gswin32c`，Windows 还可使用 MiKTeX 提供的 `mgs.exe`。用 `paper_pdf_tool()` 检查可用性，返回 `NULL` 表示缺少工具。单独导出 PDF 时若缺工具或无法匹配，脚本会警告，报告中保留设备检查结果。
 - 入稿后打开稿件的最终页面。对于保留文字的 PDF，运行 `check_paper_proof(event_files, "论文.pdf", page = 3)`，页码从 1 开始。函数在指定页按图内文字的绘制顺序匹配，逐标签取最小字号，与各自下限比较。同页有多处相同文字时，按 PDF 绘制顺序指定 `occurrence = 1` 等序号，逐处核对。
 - 缺工具、文字转曲、栅格化或提取顺序改变时，成稿检查函数会报错。先按实际宽度折算并目视检查，明确记录未自动核验的项目。检查斜排标签、数学上下标、非标准图层、图例遮挡数据、面板边缘裁切和排版后的重叠。字号不足时按实际尺寸重绘、重新入稿并复检。
 

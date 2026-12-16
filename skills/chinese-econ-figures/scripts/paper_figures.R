@@ -255,7 +255,9 @@ check_paper_placement <- function(files, width_mm) {
 # 对照实际 PDF 字符流与绘图时的标签顺序。只在指定页、指定图内验收，
 # 避免将正文、脚注或其他图片误判为本图文字。
 paper_pdf_tool <- function() {
-  tools <- Sys.which(c("gs", "gswin64c", "gswin32c"))
+  candidates <- c("gs", "gswin64c", "gswin32c")
+  if (.Platform$OS.type == "windows") candidates <- c(candidates, "mgs")
+  tools <- Sys.which(candidates)
   if (!any(nzchar(tools)) || !requireNamespace("xml2", quietly = TRUE)) return(NULL)
   unname(tools[nzchar(tools)][1L])
 }

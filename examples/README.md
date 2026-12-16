@@ -1,6 +1,6 @@
 # 六个绘图示例
 
-从仓库根目录运行 `Rscript --vanilla examples/render.R`。图件写入 `build/figures/`，仓库中的预览不会被覆盖。全部数据均为模拟数据。下面的图题和图注可直接复制到稿件排版层，使用真实数据时要同步修改样本、单位和区间说明。
+从仓库根目录运行 `Rscript --vanilla examples/render.R`。Windows 可用 `.\skills\chinese-econ-figures\scripts\run-r.cmd --vanilla examples/render.R`。图件写入 `build/figures/`，仓库中的预览不会被覆盖。全部数据均为模拟数据。下面的图题和图注可直接复制到稿件排版层，使用真实数据时要同步修改样本、单位和区间说明。
 
 本目录中的原创脚本、模拟数据、示例图件和图注适用 [PolyForm Noncommercial License 1.0.0](../LICENSE)。
 

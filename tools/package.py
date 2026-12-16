@@ -20,7 +20,7 @@ SKILL_FILES = (
     "SKILL.md", "LICENSE", "agents/openai.yaml",
     "references/chart-methods.md", "references/figure-templates.md",
     "references/r-and-latex.md", "references/validation.md",
-    "scripts/paper_figures.R", "scripts/test_paper_figures.R",
+    "scripts/paper_figures.R", "scripts/test_paper_figures.R", "scripts/run-r.cmd",
 )
 REPO_FILES = (
     ".gitattributes", ".gitignore", "CHANGELOG.md", "LICENSE", "README.md",
@@ -101,8 +101,9 @@ def main():
     ] != [f"license: {LICENSE_ID}"]:
         raise ValueError(f"Expected license: {LICENSE_ID} in SKILL.md")
     for path in source:
-        if path.suffix in (".R", ".py"):
-            if not path.read_text(encoding="utf-8").startswith(f"# SPDX-License-Identifier: {LICENSE_ID}\n"):
+        if path.suffix in (".R", ".py", ".cmd"):
+            comment = "@rem" if path.suffix == ".cmd" else "#"
+            if not path.read_text(encoding="utf-8").startswith(f"{comment} SPDX-License-Identifier: {LICENSE_ID}\n"):
                 raise ValueError(f"Check SPDX license identifier in {path}")
     check_links(skill)
     check_links(source)

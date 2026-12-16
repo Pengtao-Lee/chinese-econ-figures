@@ -1,4 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Direct Rscript calls may inherit a Unix locale that Windows R rejects.
+if (.Platform$OS.type == "windows" && !l10n_info()[["UTF-8"]] &&
+    any(toupper(Sys.getenv(c("LC_ALL", "LC_CTYPE", "LANG"))) %in% c("C.UTF-8", "C.UTF8"))) {
+  invisible(Sys.setlocale("LC_CTYPE", ""))
+}
 # Rscript --vanilla scripts/test_paper_figures.R [--latex]
 # 默认只测试图件。仅显式指定 --latex 时检查编译器并测试 LaTeX 入稿。
 # 从技能目录读取随包示例。在独立进程和临时目录中执行，不安装依赖。
@@ -184,6 +189,13 @@ run_tests <- function() {
             identical(trend_plot$theme$legend.position, "bottom"))
   message("[通过] 默认六图、三格式共 18 个文件")
   check_fonts(file.path("figures", paste0(stems, ".pdf")))
+  if (.Platform$OS.type == "windows" && requireNamespace("xml2", quietly = TRUE)) {
+    paths <- Sys.which(c("gs", "gswin64c", "gswin32c", "mgs"))
+    if (any(nzchar(paths))) {
+      stopifnot(identical(paper_pdf_tool(), unname(paths[nzchar(paths)][1L])))
+      message("PDF 字号检查工具：", basename(paper_pdf_tool()))
+    }
+  }
   stopifnot(!any(vapply(file.path("figures", paste0(stems, ".svg")), svg_has_colour, logical(1))))
   check_greyscale(trend_plot, final_mm)
 

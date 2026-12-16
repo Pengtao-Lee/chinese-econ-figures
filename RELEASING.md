@@ -15,6 +15,8 @@ Rscript --vanilla skills/chinese-econ-figures/scripts/test_paper_figures.R
 Rscript --vanilla examples/render.R
 ```
 
+Windows 可将上述两条命令中的 `Rscript` 换成 `.\skills\chinese-econ-figures\scripts\run-r.cmd`。解压技能包后在技能目录使用 `.\scripts\run-r.cmd`。
+
 默认复测和安装包验收都不需要 LaTeX。仅在明确需要验证 LaTeX 入稿示例时，给测试命令追加 `--latex`。检查终端中的“未执行”与警告。对照[验收方法](skills/chinese-econ-figures/references/validation.md)复核文字、坐标、灰度和面板。测试只在临时目录写图，第二条命令将示例写入 `build/figures/`。
 
 如需更新仓库预览，先确认已安装 Noto Serif CJK SC、Liberation Serif 和 R 包 ragg。检查 PNG 的红、绿、蓝三通道逐像素相等，避免字体边缘混入彩色像素。在 R 控制台中运行以下命令。它会覆盖 `examples/figures/` 下同名的模拟图件。

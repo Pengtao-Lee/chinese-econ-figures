@@ -67,6 +67,12 @@ capabilities(c("cairo", "png"))
 Rscript --vanilla examples/render.R
 ```
 
+Windows 可在仓库根目录用 PowerShell 运行以下命令。启动器会自动查找已安装的 R，并为本次调用处理不兼容的 `C.UTF-8` 设置，无需修改系统环境变量。
+
+```powershell
+.\skills\chinese-econ-figures\scripts\run-r.cmd --vanilla examples/render.R
+```
+
 [绘图脚本](examples/render.R)将六组文件写入 `build/figures/`，共 18 个文件。图题和图注放在图片之外。运行时可在命令末尾追加其他输出目录。重复运行会更新所选目录中的同名文件。
 
 默认使用白底黑白灰，以线型、点形和填充明度区分系列。只有用户明确要求或目标期刊明确规定使用彩色时才保留彩色，并复核灰度打印效果。R 导出参数见[样式与导出](skills/chinese-econ-figures/references/r-and-latex.md#样式与导出)。
@@ -97,7 +103,7 @@ Rscript --vanilla examples/render.R
 
 ## 验证与反馈
 
-目前已在 Linux 上验证。Windows 和 macOS 提供配置说明，尚未实测。查看[测试步骤与已验证版本](skills/chinese-econ-figures/references/validation.md)、[统计口径说明](skills/chinese-econ-figures/references/chart-methods.md)和[维护与发布](RELEASING.md)。
+已在 Linux 和 Windows 上验证绘图功能。macOS 尚未实测。查看[测试步骤与已验证版本](skills/chinese-econ-figures/references/validation.md)、[统计口径说明](skills/chinese-econ-figures/references/chart-methods.md)和[维护与发布](RELEASING.md)。
 
 提交问题时请附操作系统、R 和 ggplot2 版本、实际字体、成稿宽度、复现命令和报错。请使用模拟数据，删除个人路径和未公开论文内容。
 

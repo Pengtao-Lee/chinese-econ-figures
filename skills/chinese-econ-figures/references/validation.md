@@ -6,6 +6,14 @@
 Rscript --vanilla scripts/test_paper_figures.R
 ~~~
 
+Windows 在解压后的技能目录中用 PowerShell 运行以下命令。即使 Rscript 不在 PATH 中也可以使用。
+
+~~~powershell
+.\scripts\run-r.cmd --vanilla .\scripts\test_paper_figures.R
+~~~
+
+复测 Windows 兼容性时，可在新的 PowerShell 会话中将 `$env:LANG`、`$env:LC_ALL` 和 `$env:LC_CTYPE` 均设为 `C.UTF-8` 后运行上面的命令。检查退出码为 0、没有区域设置警告、中文文件名正常且调用后环境变量未变。如 PATH 中只有 MiKTeX 的 `mgs.exe` 可用且已安装 R 包 xml2，日志应显示所选工具和 PDF 实际字号核验结果。
+
 只有明确需要验证 LaTeX 入稿示例时才加 `--latex`。该项独立于默认验收。准备 XeLaTeX、graphicx、xeCJK、Ghostscript 和 R 包 xml2，然后运行以下命令。
 
 ~~~sh
@@ -35,4 +43,6 @@ Rscript --vanilla scripts/test_paper_figures.R --latex
 
 ## 已验证环境
 
-Linux（x86_64），R 4.6.2、ggplot2 4.0.4、systemfonts 1.3.2、ragg 1.5.2、Ghostscript 10.06.0、xml2 1.6.0。默认中文字体缺失时使用 Noto Serif CJK SC，西文使用 Times New Roman。Windows 和 macOS 尚未实测。
+Linux（x86_64），R 4.6.2、ggplot2 4.0.4、systemfonts 1.3.2、ragg 1.5.2、Ghostscript 10.06.0、xml2 1.6.0。默认中文字体缺失时使用 Noto Serif CJK SC，西文使用 Times New Roman。
+
+Windows 26H2（x86_64），R 4.6.2、ggplot2 4.0.4、systemfonts 1.3.2、ragg 1.5.2、xml2 1.6.0。使用 SimSun、Times New Roman 和 MiKTeX 的 Ghostscript 9.25（`mgs.exe`）。已测试图件导出和 PDF 字号检查，未测试 Word 或 LaTeX 入稿。macOS 尚未实测。

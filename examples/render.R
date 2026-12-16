@@ -1,4 +1,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Direct Rscript calls may inherit a Unix locale that Windows R rejects.
+if (.Platform$OS.type == "windows" && !l10n_info()[["UTF-8"]] &&
+    any(toupper(Sys.getenv(c("LC_ALL", "LC_CTYPE", "LANG"))) %in% c("C.UTF-8", "C.UTF8"))) {
+  invisible(Sys.setlocale("LC_CTYPE", ""))
+}
 # 在仓库根目录执行 Rscript --vanilla examples/render.R
 # 仅使用随附的模拟数据。可将第一个参数设为其他输出目录。
 args <- commandArgs(trailingOnly = TRUE)

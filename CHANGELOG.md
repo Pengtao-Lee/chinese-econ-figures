@@ -22,4 +22,5 @@
 
 - 沿用旧版 `save_paper_figure()` 的前五个参数。新增可选参数 `formats`、`final_width_mm`、`sizes`、`grayscale`。传入带受支持扩展名的文件名时，默认只生成对应格式。
 - 从早期本地版本升级时，请重新生成成稿图件。字号增大可能需要重新安排刻度或图例位置。
-- 已验证 Linux。其他平台的配置说明与自动测试入口见[回归测试](skills/chinese-econ-figures/references/validation.md)。
+- Windows 启动器可自动查找 Rscript 并处理不兼容的 C.UTF-8 区域设置。PDF 字号检查支持 MiKTeX 的 mgs.exe。
+- 已验证 Linux 和 Windows 绘图。其他平台的配置说明与自动测试入口见[回归测试](skills/chinese-econ-figures/references/validation.md)。
