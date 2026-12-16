@@ -43,16 +43,21 @@ Windows 中可将 `~` 替换为用户主目录。目录查找规则见 [OpenAI �
 
 > $chinese-econ-figures 用 examples/event_study.csv 绘制事件研究图。period 是相对期次，estimate 是估计值，lower 和 upper 是 95% 点态置信区间端点。第 −1 期是省略基期，政策发生在第 0 期。按 85 mm 宽绘制，只导出 event_study.pdf，并另给图注。
 
+**用于 Word 稿件**
+
+> $chinese-econ-figures 这张图在 Word 里宽 14 cm。请按这个宽度检查字号和清晰度，必要时重绘，只交付 PNG，图注另给可编辑文字。
+
 **检查入稿后的可读性**
 
 > $chinese-econ-figures 核对论文 PDF 第 3 页的图 2。原图宽 170 mm，入稿宽 85 mm。请结合绘图代码检查刻度、轴标题和图例的有效字号，低于下限就按成稿尺寸重绘。
 
 ## 运行示例
 
-内置模板使用 R、ggplot2、systemfonts 和支持 Cairo 的图形设备。先在 R 中安装缺少的包，并检查设备。
+内置模板使用 R、ggplot2、systemfonts 和支持 Cairo 的图形设备。灰阶 PNG 优先使用 ragg，未安装时回退到 Cairo。先在 R 中安装缺少的包，并检查设备。
 
 ```r
 install.packages(c("ggplot2", "systemfonts"))
+install.packages("ragg")  # 可选，推荐用于灰阶 PNG
 capabilities(c("cairo", "png"))
 ```
 
@@ -64,9 +69,13 @@ Rscript --vanilla examples/render.R
 
 [绘图脚本](examples/render.R)将六组文件写入 `build/figures/`，共 18 个文件。图题和图注放在图片之外。运行时可在命令末尾追加其他输出目录。重复运行会更新所选目录中的同名文件。
 
+默认使用白底黑白灰，以线型、点形和填充明度区分系列。只有用户明确要求或目标期刊明确规定使用彩色时才保留彩色，并复核灰度打印效果。R 导出参数见[样式与导出](skills/chinese-econ-figures/references/r-and-latex.md#样式与导出)。
+
 默认字体为 SimSun 和 Times New Roman。默认字体缺失时会提示替代结果，明确指定的字体不可用时会报错。仓库预览使用 Noto Serif CJK SC 和 Liberation Serif，未附带字体安装文件。详见[各系统配置和字体选择](skills/chinese-econ-figures/references/r-and-latex.md#环境检查)。
 
 ## 成稿检查
+
+普通出图、Word 入稿和默认回归测试都不需要 LaTeX。Word 稿件按插图实际宽度验收，有成稿时再检查最终页面。见[入稿说明](skills/chinese-econ-figures/references/r-and-latex.md)。
 
 按最终放置尺寸检查栅格内容，最低为 600 dpi。下表为本项目的默认字号，期刊另有明确规定时可覆盖。
 
@@ -82,7 +91,7 @@ Rscript --vanilla examples/render.R
 | 绘图设备的文字、边界与 PNG 像素 | 内置 R 脚本 |
 | PDF 字体嵌入 | `pdffonts` |
 | PDF 和排版成稿中可提取的实际字号 | Ghostscript 与 R 包 `xml2` |
-| 随附 LaTeX 入稿示例 | XeLaTeX、graphicx 和 xeCJK |
+| 可选的 LaTeX 示例测试（显式指定 `--latex`） | XeLaTeX、graphicx 和 xeCJK |
 
 输出设备的字号记录和成稿实测结果分开报告。工具缺失、文字转曲或无法完整匹配时，需按图宽折算并目视检查。斜排文字、复杂数学符号、图例遮挡及最终页面仍须人工复核。
 

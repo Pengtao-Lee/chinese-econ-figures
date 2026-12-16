@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Rscript --vanilla scripts/test_paper_figures.R [--latex]
+# 默认只测试图件。仅显式指定 --latex 时检查编译器并测试 LaTeX 入稿。
 # 从技能目录读取随包示例。在独立进程和临时目录中执行，不安装依赖。
 args <- commandArgs(FALSE)
 script <- sub("^--file=", "", grep("^--file=", args, value = TRUE)[1L])
@@ -49,6 +50,44 @@ check_fonts <- function(paths) {
   message("[通过] 六个 PDF 样例中的字体均已嵌入")
 }
 
+# Cairo 版本不同，SVG 可能使用 rgb() 百分数或十六进制色值。
+svg_has_colour <- function(path) {
+  lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
+  text <- paste(lines, collapse = " ")
+  tokens <- regmatches(text, gregexpr("rgb[(][^)]*[)]|#[0-9A-Fa-f]{6}\\b", text))[[1L]]
+  stopifnot(length(tokens) > 0L)
+  any(vapply(unique(tokens), function(token) {
+    rgb <- if (startsWith(token, "#")) as.numeric(col2rgb(token)) else {
+      as.numeric(strsplit(gsub("[rgb()% ]", "", token), ",", fixed = TRUE)[[1L]])
+    }
+    stopifnot(length(rgb) == 3L, all(is.finite(rgb)))
+    length(unique(rgb)) > 1L
+  }, logical(1)))
+}
+
+check_greyscale <- function(trend, final_mm) {
+  original <- c("#D3491280", "grey60", NA_character_, "transparent")
+  grey <- paper_grey_values(original)
+  stopifnot(identical(grey[-1], original[-1]), col2rgb(grey[1], alpha = TRUE)[4, 1] == 128,
+            length(unique(col2rgb(grey[1]))) == 1L)
+  coloured <- trend + aes(colour = group) +
+    scale_colour_manual(values = c("#D44C21", "#104FA3")) +
+    annotate("rect", xmin = 2019, xmax = 2020, ymin = 10, ymax = 11, fill = "#57BD4280") +
+    theme(axis.text = element_text(colour = "purple"))
+  plain <- save_paper_figure(coloured, "palette/灰阶.svg", final_mm)
+  kept <- save_paper_figure(coloured, "palette/彩色.svg", final_mm, grayscale = FALSE)
+  stopifnot(!svg_has_colour(plain), svg_has_colour(kept))
+  expect_error(save_paper_figure(coloured, "palette/灰阶.svg", final_mm, grayscale = NA), "grayscale")
+  stopifnot(!svg_has_colour(plain))
+  if (requireNamespace("patchwork", quietly = TRUE)) {
+    pair <- patchwork::wrap_plots(coloured + labs(tag = "(a)"), trend + labs(tag = "(b)"), ncol = 1)
+    both <- save_paper_figure(pair, "palette/组合.svg", c(width = 170, height = 206))
+    stopifnot(!svg_has_colour(both), all(c("(a)", "(b)") %in% attr(both, "text_audit")$text))
+    message("[通过] 组合图各面板、图例和编号")
+  }
+  message("[通过] 默认灰阶、透明度、保留彩色和参数校验")
+}
+
 check_sizes <- function(trend, event, plot, final_mm) {
   a <- check_paper_placement(trend, 170)
   stopifnot(all(a$pt[a$role == "axis"] == 10.5),
@@ -95,7 +134,6 @@ check_sizes <- function(trend, event, plot, final_mm) {
 }
 
 check_latex <- function(original, narrow) {
-  if (!"--latex" %in% commandArgs(TRUE)) return(message("[未执行] LaTeX 编译，需加 --latex"))
   tool <- Sys.which("xelatex")
   if (!nzchar(tool)) return(message("[未执行] LaTeX 编译，未找到 xelatex"))
   doc <- c("\\documentclass{article}", "\\usepackage{graphicx,xeCJK}",
@@ -146,6 +184,8 @@ run_tests <- function() {
             identical(trend_plot$theme$legend.position, "bottom"))
   message("[通过] 默认六图、三格式共 18 个文件")
   check_fonts(file.path("figures", paste0(stems, ".pdf")))
+  stopifnot(!any(vapply(file.path("figures", paste0(stems, ".svg")), svg_has_colour, logical(1))))
+  check_greyscale(trend_plot, final_mm)
 
   # 预置两份未选文件，既验证不覆盖，也验证不会重复追加 .pdf。
   dir.create("selected")
@@ -177,6 +217,10 @@ run_tests <- function() {
   svg_only <- save_paper_figure
   environment(svg_only) <- list2env(list(
     capabilities = function(what) identical(what, "cairo"),
+    requireNamespace = function(package, ...) {
+      if (package == "ragg") return(FALSE)
+      base::requireNamespace(package, ...)
+    },
     report_paper_fonts = function(...) stop("SVG 导出误调用了 PDF 检查")
   ), parent = environment(save_paper_figure))
   svg <- svg_only(right, "single/政策.SVG", final_mm)
@@ -219,6 +263,6 @@ run_tests <- function() {
   stopifnot(warned, identical(fallback, paper_cjk_family))
   message("[通过] 异常数据、缺失字体、备用字体提示")
   narrow <- check_sizes(trend_files, event_plot, trend_plot, final_mm)
-  check_latex(event_files, narrow)
+  if ("--latex" %in% commandArgs(TRUE)) check_latex(event_files, narrow)
 }
 run_tests()

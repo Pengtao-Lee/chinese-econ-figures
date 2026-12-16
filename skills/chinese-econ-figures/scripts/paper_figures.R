@@ -206,6 +206,7 @@ check_paper_layout <- function(audit) {
 
 # 只调整文字图层，点形大小、线宽等保持原值。ggplot2 的文字单位可能为毫米。
 paper_build <- function(plot, sizes, repair = character(), custom = FALSE) {
+  if (inherits(plot, "patchwork")) return(patchwork::patchworkGrob(plot))
   if (!inherits(plot, "ggplot")) return(plot)
   if (custom) plot <- plot + paper_type_theme(sizes$target)
   keys <- list(axis = c("axis.title", "axis.title.x", "axis.title.y", "axis.title.x.top",
@@ -303,15 +304,65 @@ check_paper_proof <- function(files, pdf, page = 1L, occurrence = NULL) {
   bad <- which(a$effective_pt + 0.01 < a$min_pt)
   if (length(bad)) {
     i <- bad[1]
-    stop(sprintf("第 %d 页入稿字号不足：“%s”仅 %.2f pt，下限 %.2f pt。请按实际宽度重绘并重新编译。",
+    stop(sprintf("第 %d 页入稿字号不足：“%s”仅 %.2f pt，下限 %.2f pt。请按实际尺寸重绘并在稿件中重新排版。",
                  page, a$text[i], a$effective_pt[i], a$min_pt[i]), call. = FALSE)
   }
   message(sprintf("第 %d 页已核验，图内最小字号 %.2f pt。", page, min(a$effective_pt)))
   invisible(a)
 }
 
+# 导出时处理已展开的图形对象，使图层、图例、文字在三个设备上使用相同的灰阶。
+# 保留原有透明度、缺失值和矢量结构，不更改调用方的图。
+paper_grey_values <- function(colours) {
+  if (!length(colours)) return(colours)
+  if (inherits(colours, "GridPattern")) {
+    if (is.null(colours$colours)) stop("请将自定义平铺图案改为灰阶填充或线型。", call. = FALSE)
+    colours$colours <- paper_grey_values(colours$colours)
+    return(colours)
+  }
+  if (is.list(colours)) {
+    colours[] <- lapply(colours, paper_grey_values)
+    return(colours)
+  }
+  rgba <- grDevices::col2rgb(colours, alpha = TRUE)
+  chromatic <- rgba[1, ] != rgba[2, ] | rgba[2, ] != rgba[3, ]
+  if (!any(chromatic)) return(colours)
+  y <- round(c(0.299, 0.587, 0.114) %*% rgba[1:3, chromatic, drop = FALSE])
+  colours[chromatic] <- grDevices::rgb(y, y, y, rgba[4, chromatic], maxColorValue = 255)
+  colours
+}
+
+paper_grey_grob <- function(g) {
+  for (key in c("col", "fill")) {
+    value <- g$gp[[key]]
+    if (!length(value)) next
+    g$gp[[key]] <- paper_grey_values(value)
+  }
+  if (inherits(g, "rastergrob")) {
+    pixels <- as.raster(g$raster)
+    pixels[] <- paper_grey_values(as.vector(pixels))
+    g$raster <- pixels
+  }
+  for (i in seq_along(g$children)) g$children[[i]] <- paper_grey_grob(g$children[[i]])
+  g
+}
+
 save_paper_figure <- function(plot, stem, size_mm, dpi = 600, output_dir = NULL,
-                              formats = NULL, final_width_mm = NULL, sizes = paper_sizes()) {
+                              formats = NULL, final_width_mm = NULL, sizes = paper_sizes(),
+                              grayscale = TRUE) {
+  if (!is.logical(grayscale) || length(grayscale) != 1L || is.na(grayscale)) {
+    stop("grayscale 须为 TRUE 或 FALSE。", call. = FALSE)
+  }
+  # 先为自动色标选择拉开明度的灰阶，避免等亮度的分类色转换后难以分辨。
+  if (grayscale && inherits(plot, "ggplot") && !inherits(plot, "patchwork") &&
+      utils::packageVersion("ggplot2") >= "4.0.0") {
+    plot <- plot + theme(
+      palette.colour.discrete = function(n) grey.colors(n, 0.08, 0.60, gamma = 1),
+      palette.fill.discrete = function(n) grey.colors(n, 0.22, 0.80, gamma = 1),
+      palette.colour.continuous = c("grey75", "black"),
+      palette.fill.continuous = c("grey95", "grey15")
+    )
+  }
   custom <- !missing(sizes)
   sizes <- paper_sizes(sizes$target, sizes$minimum)
   stopifnot(
@@ -336,12 +387,16 @@ save_paper_figure <- function(plot, stem, size_mm, dpi = 600, output_dir = NULL,
   ext <- tolower(suffix)
   has_ext <- ext %in% supported
   if (is.null(formats)) formats <- if (has_ext) ext else supported
+  use_agg <- grayscale && "png" %in% formats && requireNamespace("ragg", quietly = TRUE)
   stopifnot("formats 需要至少一种格式" = is.character(formats) && length(formats) > 0L)
   formats <- unique(tolower(trimws(formats)))
   stopifnot("formats 仅支持 png、svg 和 pdf" = all(formats %in% supported),
             "扩展名与 formats 冲突" = !has_ext || ext %in% formats,
-            "当前 R 缺少 Cairo 图形支持" = capabilities("cairo"),
-            "当前 R 缺少 PNG 图形设备" = !"png" %in% formats || capabilities("png"))
+            "当前 R 缺少 Cairo 图形支持" = (use_agg && length(formats) == 1L) || capabilities("cairo"),
+            "当前 R 缺少 PNG 图形设备" = !"png" %in% formats || use_agg || capabilities("png"))
+  if (grayscale && "png" %in% formats && !use_agg) {
+    message("灰阶 PNG 使用 Cairo。严格要求文字边缘无彩色像素时，建议安装 ragg 并复核成图。")
+  }
   if (is.null(output_dir)) {
     output_dir <- if (stem == name) "figures" else dirname(stem)
   }
@@ -365,8 +420,15 @@ save_paper_figure <- function(plot, stem, size_mm, dpi = 600, output_dir = NULL,
   devices <- list(
     # 绕开 ggsave 的像素到英寸往返换算，防止浮点截断丢失 1 像素。
     png = function(filename, width, height, bg) {
-      grDevices::png(device_path(filename), type = "cairo", units = "px", res = dpi,
-                     width = size_px[["width"]], height = size_px[["height"]], bg = bg)
+      # 部分系统的 Cairo 字体次像素抗锯齿会在黑字边缘产生彩色像素。
+      if (use_agg) {
+        ragg::agg_png(device_path(filename), units = "px", res = dpi, background = bg,
+                      width = size_px[["width"]], height = size_px[["height"]])
+      } else {
+        grDevices::png(device_path(filename), type = "cairo", units = "px", res = dpi,
+                       antialias = if (grayscale) "gray" else "default",
+                       width = size_px[["width"]], height = size_px[["height"]], bg = bg)
+      }
     },
     svg = function(filename, ...) grDevices::svg(device_path(filename), ...),
     pdf = function(filename, ...) {
@@ -384,8 +446,9 @@ save_paper_figure <- function(plot, stem, size_mm, dpi = 600, output_dir = NULL,
     device <- dev.cur()
     on.exit(dev.off(device))
     grid::grid.newpage()
-    g <- paper_build(plot, sizes, repair, custom)
-    grid::grid.draw(grid::grid.force(g))
+    g <- grid::grid.force(paper_build(plot, sizes, repair, custom))
+    if (grayscale) g <- paper_grey_grob(g)
+    grid::grid.draw(g)
     a <- paper_rendered_text(sizes)
     small <- unique(a$role[a$pt + 1e-6 < a$min_pt])
     if (!length(small)) check_paper_layout(a)

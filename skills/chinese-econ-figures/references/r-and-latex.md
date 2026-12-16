@@ -1,4 +1,4 @@
-# R 绘制、导出与 LaTeX 入稿
+# R 绘制、导出与入稿
 
 已有项目优先复用其主题和导出设备。以下示例使用 ggplot2 和带 Cairo 支持的 R。示例数据用于检查流程。用实际分析结果替换时保留字段含义，并按成稿尺寸调整出图宽高。
 
@@ -9,10 +9,10 @@
 ~~~R
 capabilities(c("cairo", "png"))
 sapply(c("ggplot2", "systemfonts"), requireNamespace, quietly = TRUE)
-Sys.which(c("pdffonts", "pdfimages", "xelatex"))
+Sys.which(c("pdffonts", "pdfimages"))
 ~~~
 
-共享脚本使用 ggplot2 和 systemfonts。缺包时按项目约定安装，或在 R 中运行 `install.packages(c("ggplot2", "systemfonts"))`。三个设备都需要 Cairo，只有导出 PNG 才额外要求 PNG 支持。必要的设备不可用时，换用支持该设备的 R 并重新检查。普通出图不需要 LaTeX。自动核对 PDF 实际字号另需 Ghostscript 和 xml2，见[字号与成稿复核](#字号与成稿复核)。
+共享脚本使用 ggplot2 和 systemfonts。缺包时按项目约定安装，或在 R 中运行 `install.packages(c("ggplot2", "systemfonts"))`。PDF 与 SVG 使用 Cairo。导出灰阶 PNG 时优先使用可选的 ragg 包，可用 `install.packages("ragg")` 安装。没有 ragg 时使用 R 的 Cairo PNG 设备。部分系统的字体抗锯齿会在黑色文字边缘产生彩色像素，要求逐像素灰阶时应使用 ragg 并核对实际文件。彩色 PNG 使用 Cairo PNG 设备。必要的设备不可用时，换用支持该设备的 R 并重新检查。普通出图不需要 LaTeX。自动核对 PDF 实际字号另需 Ghostscript 和 xml2，见[字号与成稿复核](#字号与成稿复核)。
 
 ### 系统配置
 
@@ -41,10 +41,11 @@ final_mm <- c(width = 170, height = 103.36)
 
 PNG 的宽、高按成稿尺寸分别计算。将毫米除以 25.4 转为英寸，乘以目标 DPI 后向上取整。例如 170 × 103.36 mm 的图件在 600 dpi 下至少需要 4016 × 2442 像素。导出后用实际像素数除以成稿英寸数，核对横纵方向都达到下限。检查 PDF 内嵌的栅格元素时，可用 pdfimages -list 查看 x-ppi 和 y-ppi，按成稿中相对原图的缩放比例换算。
 
-`save_paper_figure(plot, stem, size_mm, dpi = 600, output_dir = NULL, formats = NULL, final_width_mm = NULL, sizes = paper_sizes())` 返回以小写格式名为键的绝对路径向量。默认目录为当前工作目录下的 `./figures`。可传入 `output_dir`，也可在 `stem` 中写入路径，前者优先。目录和主名中的百分号按原文填写，例如 `"政策效应与95%置信区间"`。
+`save_paper_figure(plot, stem, size_mm, dpi = 600, output_dir = NULL, formats = NULL, final_width_mm = NULL, sizes = paper_sizes(), grayscale = TRUE)` 返回以小写格式名为键的绝对路径向量。默认目录为当前工作目录下的 `./figures`。可传入 `output_dir`，也可在 `stem` 中写入路径，前者优先。目录和主名中的百分号按原文填写，例如 `"政策效应与95%置信区间"`。
 
 | 用户要求 | 调用示例（`p` 为已有 ggplot 图形） |
 |---|---|
+| 用户或期刊明确要求保留图中彩色 | `save_paper_figure(p, "就业份额", final_mm, grayscale = FALSE)` |
 | 默认三格式 | `save_paper_figure(p, "就业份额", final_mm)` |
 | 只导出指定英文文件名，图例在图内右下角 | `save_paper_figure(p + paper_legend("bottom-right"), "event_study.pdf", final_mm)` |
 | 只导出 PNG 和 SVG | `save_paper_figure(p, "图2_Employment", final_mm, formats = c("png", "svg"))` |
@@ -53,6 +54,10 @@ PNG 的宽、高按成稿尺寸分别计算。将毫米除以 25.4 转为英寸�
 `formats` 可选 png、svg、pdf，忽略大小写和重复项。省略时，识别到这三种扩展名之一就只输出对应格式，否则按主名输出三种。若同时指定扩展名和格式列表，列表应包含该扩展名，否则在写文件前报错。每次只核对返回的文件，不把目录中其他格式的旧文件当作本次交付物。
 
 用 `p + paper_legend("right")` 将图例放到图外右侧。图外位置可选 bottom、top、left、right，图内四角可选 top-right、top-left、bottom-right、bottom-left。需要其他位置时直接追加 ggplot2 主题设置。在成稿尺寸下检查遮挡。
+
+默认使用白底黑白灰。多系列在绘图时就应区分线型、点形或填充明度。置信带用浅灰色，误差棒用黑色。导出时，`grayscale = TRUE` 将常规图层、文字和图例中的彩色转为中性灰，保留透明度和矢量结构。使用 ggplot2 4.0 及以上版本时，普通图的自动色标优先分配不同明度的灰阶。手工指定的颜色可能转换成相近的灰色，必须再检查成图。自定义平铺图案需改为纯色填充或线型。使用 patchwork 拼图时，先在各面板设置好字号和线型，再将组合图整体交给导出函数。
+
+只有用户明确要求或期刊明确规定使用彩色时才设 `grayscale = FALSE`，此时保留原图配色。仍须检查灰度预览。用其他工具或绕过导出函数时也遵循相同规则。
 
 PNG 按整数像素生成，函数读取文件头复核宽高，任一方向低于目标即报错。
 
@@ -86,7 +91,7 @@ check_paper_placement(narrow, width_mm = 85)
 
 - `source = device` 表示读取输出设备上排版后的文字对象。PNG 像素和转曲 SVG 无法直接还原字符字号。二次编辑、转图片或缩放后必须再检查实际放置尺寸和最终页面。
 - `source = pdf` 表示从 PDF 文件逐字提取并核对了实际字号。需安装 Ghostscript（`gs`、`gswin64c` 或 `gswin32c` 加入 PATH）和 R 包 `xml2`。用 `paper_pdf_tool()` 检查可用性，返回 `NULL` 表示缺少工具。单独导出 PDF 时若缺工具或无法匹配，脚本会警告，报告中保留设备检查结果。
-- 入稿后打开编译或渲染出的最终页面。对于保留文字的 PDF，运行 `check_paper_proof(event_files, "论文.pdf", page = 3)`，页码从 1 开始。函数在指定页按图内文字的绘制顺序匹配，逐标签取最小字号，与各自下限比较。同页有多处相同文字时，按 PDF 绘制顺序指定 `occurrence = 1` 等序号，逐处核对。
+- 入稿后打开稿件的最终页面。对于保留文字的 PDF，运行 `check_paper_proof(event_files, "论文.pdf", page = 3)`，页码从 1 开始。函数在指定页按图内文字的绘制顺序匹配，逐标签取最小字号，与各自下限比较。同页有多处相同文字时，按 PDF 绘制顺序指定 `occurrence = 1` 等序号，逐处核对。
 - 缺工具、文字转曲、栅格化或提取顺序改变时，成稿检查函数会报错。先按实际宽度折算并目视检查，明确记录未自动核验的项目。检查斜排标签、数学上下标、非标准图层、图例遮挡数据、面板边缘裁切和排版后的重叠。字号不足时按实际尺寸重绘、重新入稿并复检。
 
 ### 期刊另有要求时
@@ -153,7 +158,15 @@ event_files <- save_paper_figure(event_plot, "政策动态效应", final_mm)
 print(event_files[names(event_files)])
 ~~~
 
+## Word 入稿
+
+1. 按正文栏宽和版式确定图片实际宽度。将高清 PNG 或文档支持的 SVG 插入 Word，锁定纵横比。图题、图号、图注和来源用文档中的可编辑文字排版。
+2. 按插图实际宽度核对字号。例如宽 14 cm 时调用 `check_paper_placement(event_files, width_mm = 140)`。若字号不足，按 140 mm 从原图对象重绘。PNG 还要按实际放置尺寸核对横纵有效分辨率，避免压缩或重采样导致低于 600 dpi。
+3. 有稿件时查看最终页面，检查图题是否跨页、图例和标注是否清楚、图片是否裁切或变形。已有 Word 导出的 PDF 时，可直接复核页面。插图文字已经栅格化或转曲时，按实际图宽折算并目视检查，注明检查依据。没有稿件时只报告交付尺寸和图件检查结果。
+
 ## LaTeX 入稿
+
+仅在需要编译 LaTeX 稿件或用户要求验证此示例时使用本节。普通出图、Word 入稿和独立 PDF 检查均跳过本节。
 
 单栏稿件中的独立编号图上下排列。相关子面板需要并排时，放在同一个 figure 环境中，使用一个总图题命令和一个供正文引用的总图标签。按 (a)、(b) 区分面板，子图题由稿件排版层处理。
 
